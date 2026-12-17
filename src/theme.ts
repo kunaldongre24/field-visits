@@ -1,45 +1,47 @@
-// Bold dark "field at night" palette: deep indigo surfaces, violet→pink
-// gradients, and electric lime reserved for "synced / go" moments.
+// Formal business palette: light slate surfaces, navy primary, thin
+// borders, restrained status colors. Desktop sidebar uses deep navy.
 
 import type { Outcome } from './types';
 
 export const theme = {
   colors: {
-    background: '#0A0F24',
-    surface: '#151C3F',
-    surfaceAlt: '#1C2650',
-    text: '#F8FAFC',
-    textSoft: '#C7D2FE',
-    textMuted: '#8B96C9',
-    border: '#2A3568',
-    primary: '#8B7CFF',
+    background: '#EEF2F6',
+    surface: '#FFFFFF',
+    surfaceAlt: '#F8FAFC',
+    text: '#0F172A',
+    textSoft: '#334155',
+    textMuted: '#64748B',
+    border: '#D9E1EA',
+    borderStrong: '#C3CEDA',
+    primary: '#14406B',
+    primaryHover: '#1B4F82',
     primaryText: '#FFFFFF',
-    accent: '#C8F751',
-    accentText: '#131A00',
-    syncedBg: 'rgba(200,247,81,0.16)',
-    syncedText: '#C8F751',
-    pendingBg: 'rgba(251,191,36,0.16)',
-    pendingText: '#FBBF24',
-    offlineBg: 'rgba(251,113,133,0.16)',
-    offlineText: '#FB7185',
-    danger: '#FB7185',
+    accent: '#14406B',
+    accentText: '#FFFFFF',
+    sidebar: '#102A43',
+    sidebarActive: '#1B4F82',
+    sidebarText: '#C3D0DF',
+    sidebarMuted: '#8FA5BC',
+    syncedBg: '#E7F6EC',
+    syncedText: '#166534',
+    pendingBg: '#FEF3C7',
+    pendingText: '#92400E',
+    offlineBg: '#FDECEC',
+    offlineText: '#991B1B',
+    danger: '#B91C1C',
   },
   spacing: { xs: 4, sm: 8, md: 16, lg: 24 },
-  radius: 20,
+  radius: 8,
 } as const;
 
-/** Violet → purple → pink, used for the hero panel and primary actions. */
-export const HERO_GRADIENT: readonly [string, string, string] = [
-  '#6366F1',
-  '#A855F7',
-  '#EC4899',
-];
-
-/** Per-outcome accent, shared by visit cards and the form's outcome grid. */
+/** Muted, professional per-outcome accents. */
 export const OUTCOME_COLORS: Record<Outcome, string> = {
-  purchased: '#C8F751',
-  interested: '#8B7CFF',
-  closed: '#94A3B8',
-  'no-decision-maker': '#FBBF24',
-  'not-interested': '#FB7185',
+  purchased: '#15803D',
+  interested: '#1D4ED8',
+  closed: '#64748B',
+  'no-decision-maker': '#B45309',
+  'not-interested': '#B91C1C',
 };
+
+/** Desktop layout breakpoint (px). Below this the mobile shell is used. */
+export const DESKTOP_MIN_WIDTH = 1024;

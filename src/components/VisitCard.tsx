@@ -13,7 +13,7 @@ export function SyncBadge({ visit }: { visit: Visit }) {
   if (visit.status === 'synced') {
     return (
       <View style={[styles.badge, styles.synced]}>
-        <Text style={[styles.badgeText, styles.syncedText]}>✓ Synced</Text>
+        <Text style={[styles.badgeText, styles.syncedText]}>Synced</Text>
       </View>
     );
   }
@@ -29,39 +29,47 @@ export function SyncBadge({ visit }: { visit: Visit }) {
       : 'Pending sync';
   return (
     <View style={[styles.badge, styles.pending]}>
-      <Text style={[styles.badgeText, styles.pendingText]}>● {label}</Text>
+      <Text style={[styles.badgeText, styles.pendingText]}>{label}</Text>
     </View>
   );
 }
 
 export function VisitCard({ visit }: { visit: Visit }) {
   const accent = OUTCOME_COLORS[visit.outcome];
+  const initial = visit.shopName.trim().charAt(0).toUpperCase() || '?';
   return (
     <View style={styles.card} accessibilityLabel={`Visit to ${visit.shopName}`}>
-      <View style={[styles.accentBar, { backgroundColor: accent }]} />
       {visit.photoUri ? (
         <Image source={{ uri: visit.photoUri }} style={styles.photo} />
-      ) : null}
-      <View style={styles.body}>
+      ) : (
+        <View style={styles.thumb}>
+          <Text style={styles.thumbText}>{initial}</Text>
+        </View>
+      )}
+      <View style={styles.main}>
         <View style={styles.row}>
           <Text style={styles.shopName} numberOfLines={1}>
             {visit.shopName}
           </Text>
           <Text style={styles.time}>{formatTime(visit.createdAt)}</Text>
         </View>
-        <View style={[styles.outcomeChip, { backgroundColor: `${accent}26` }]}>
+        <View style={styles.outcomeRow}>
           <View style={[styles.outcomeDot, { backgroundColor: accent }]} />
           <Text style={styles.outcomeText}>{outcomeLabel(visit.outcome)}</Text>
         </View>
-        {visit.note ? <Text style={styles.note}>{visit.note}</Text> : null}
-        <View style={styles.row}>
-          <SyncBadge visit={visit} />
-          {visit.status !== 'synced' && visit.lastError ? (
-            <Text style={styles.error} numberOfLines={1}>
-              {visit.lastError}
-            </Text>
-          ) : null}
-        </View>
+        {visit.note ? (
+          <Text style={styles.note} numberOfLines={2}>
+            {visit.note}
+          </Text>
+        ) : null}
+        {visit.status !== 'synced' && visit.lastError ? (
+          <Text style={styles.error} numberOfLines={1}>
+            {visit.lastError}
+          </Text>
+        ) : null}
+      </View>
+      <View style={styles.side}>
+        <SyncBadge visit={visit} />
       </View>
     </View>
   );
@@ -69,54 +77,56 @@ export function VisitCard({ visit }: { visit: Visit }) {
 
 const styles = StyleSheet.create({
   card: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.md,
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radius,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    marginBottom: theme.spacing.md,
-    overflow: 'hidden',
+    padding: 14,
+    marginBottom: 10,
   },
-  accentBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 6, zIndex: 1 },
-  photo: { width: '100%', height: 150, resizeMode: 'cover' },
-  body: { padding: theme.spacing.md, paddingLeft: theme.spacing.md + 6 },
+  photo: { width: 72, height: 72, borderRadius: 6, resizeMode: 'cover' },
+  thumb: {
+    width: 56,
+    height: 56,
+    borderRadius: 6,
+    backgroundColor: theme.colors.background,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thumbText: { fontSize: 22, fontWeight: '700', color: theme.colors.primary },
+  main: { flex: 1, minWidth: 0 },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'baseline',
     gap: theme.spacing.sm,
   },
-  shopName: {
-    flex: 1,
-    fontSize: 19,
-    fontWeight: '800',
-    letterSpacing: 0.2,
-    color: theme.colors.text,
-  },
-  time: { fontSize: 13, fontWeight: '600', color: theme.colors.textMuted },
-  outcomeChip: {
-    alignSelf: 'flex-start',
+  shopName: { flex: 1, fontSize: 16, fontWeight: '700', color: theme.colors.text },
+  time: { fontSize: 13, color: theme.colors.textMuted },
+  outcomeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    borderRadius: 999,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 4,
-    marginTop: theme.spacing.sm,
+    marginTop: 3,
   },
   outcomeDot: { width: 8, height: 8, borderRadius: 4 },
-  outcomeText: { fontSize: 13, fontWeight: '700', color: theme.colors.text },
-  note: { fontSize: 14, lineHeight: 20, color: theme.colors.textSoft, marginTop: theme.spacing.sm },
+  outcomeText: { fontSize: 13, fontWeight: '600', color: theme.colors.textSoft },
+  note: { fontSize: 14, lineHeight: 20, color: theme.colors.textSoft, marginTop: 4 },
+  error: { fontSize: 12, color: theme.colors.danger, marginTop: 4 },
+  side: { alignItems: 'flex-end' },
   badge: {
-    alignSelf: 'flex-start',
-    borderRadius: 999,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 5,
-    marginTop: theme.spacing.sm,
+    borderRadius: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
-  badgeText: { fontSize: 12, fontWeight: '800', letterSpacing: 0.3 },
+  badgeText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase' },
   synced: { backgroundColor: theme.colors.syncedBg },
   syncedText: { color: theme.colors.syncedText },
   pending: { backgroundColor: theme.colors.pendingBg },
   pendingText: { color: theme.colors.pendingText },
-  error: { flex: 1, fontSize: 12, color: theme.colors.danger, marginTop: theme.spacing.sm },
 });

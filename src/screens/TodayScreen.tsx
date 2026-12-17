@@ -6,11 +6,11 @@ import {
   StyleSheet,
   Switch,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { VisitCard } from '../components/VisitCard';
-import { HERO_GRADIENT, theme } from '../theme';
+import { DESKTOP_MIN_WIDTH, theme } from '../theme';
 import { todaysVisits, type Visit } from '../types';
 
 interface Props {
@@ -24,11 +24,19 @@ interface Props {
   onLogPress: () => void;
 }
 
-function StatTile({ value, label }: { value: number; label: string }) {
+function StatCard({
+  value,
+  label,
+  highlight,
+}: {
+  value: number;
+  label: string;
+  highlight?: boolean;
+}) {
   return (
-    <View style={styles.tile}>
-      <Text style={styles.tileValue}>{value}</Text>
-      <Text style={styles.tileLabel}>{label}</Text>
+    <View style={styles.statCard}>
+      <Text style={[styles.statValue, highlight && styles.statValueAlert]}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
 }
@@ -43,6 +51,8 @@ export function TodayScreen({
   onSyncNow,
   onLogPress,
 }: Props) {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= DESKTOP_MIN_WIDTH;
   const today = todaysVisits(visits);
   const syncedToday = today.filter((v) => v.status === 'synced').length;
   const earlier = visits.length - today.length;
@@ -51,222 +61,215 @@ export function TodayScreen({
     weekday: 'long',
     month: 'long',
     day: 'numeric',
+    year: 'numeric',
   });
 
   return (
-    <View style={styles.container}>
-      <LinearGradient
-        colors={HERO_GRADIENT}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.hero}
-      >
-        <Text style={styles.eyebrow}>FIELD LOG</Text>
-        <Text style={styles.heroDate}>{todayLabel}</Text>
-        <Text style={styles.heroSub}>
-          {earlier > 0
-            ? `${earlier} earlier visit${earlier === 1 ? '' : 's'} safe on this phone`
-            : 'Every visit saved here first — signal optional'}
-        </Text>
-        <View style={styles.tiles}>
-          <StatTile value={today.length} label="Logged" />
-          <StatTile value={syncedToday} label="Synced" />
-          <StatTile value={pendingToday} label="Waiting" />
-        </View>
-      </LinearGradient>
-
-      <View
-        style={[styles.banner, online ? styles.bannerOnline : styles.bannerOffline]}
-        accessibilityRole="alert"
-      >
-        <View style={styles.bannerRow}>
-          <View
+    <View style={styles.outer}>
+      <View style={[styles.container, isDesktop && styles.containerDesktop]}>
+        <View style={styles.headerRow}>
+          <View>
+            <Text style={styles.title}>Today&apos;s visits</Text>
+            <Text style={styles.subtitle}>
+              {todayLabel}
+              {earlier > 0
+                ? `  ·  ${earlier} earlier visit${earlier === 1 ? '' : 's'} stored on this device`
+                : ''}
+            </Text>
+          </View>
+          <Pressable
+            onPress={onSyncNow}
+            disabled={syncing || pendingToday === 0}
             style={[
-              styles.statusDot,
-              { backgroundColor: online ? theme.colors.accent : theme.colors.danger },
+              styles.syncButton,
+              (syncing || pendingToday === 0) && styles.disabled,
             ]}
-          />
-          <Text style={styles.bannerText}>
-            {online
-              ? 'Online — visits sync automatically'
-              : 'No signal — still saving on this phone, will sync later'}
-          </Text>
+            accessibilityLabel="Sync now"
+          >
+            {syncing ? (
+              <ActivityIndicator size="small" color={theme.colors.primaryText} />
+            ) : (
+              <Text style={styles.syncButtonText}>Sync now</Text>
+            )}
+          </Pressable>
         </View>
-        <View style={styles.simRow}>
-          <Text style={styles.simLabel}>Simulate no signal</Text>
-          <Switch
-            value={simulatedOffline}
-            onValueChange={onToggleSimulatedOffline}
-            trackColor={{ false: theme.colors.border, true: theme.colors.danger }}
-            thumbColor="#FFFFFF"
-            accessibilityLabel="Simulate no signal"
-          />
-        </View>
-      </View>
 
-      <View style={styles.actionRow}>
-        <Text style={styles.sectionTitle}>Today&apos;s visits</Text>
-        <Pressable
-          onPress={onSyncNow}
-          disabled={syncing || pendingToday === 0}
+        <View style={styles.statsRow}>
+          <StatCard value={today.length} label="Visits logged today" />
+          <StatCard value={syncedToday} label="Synced" />
+          <StatCard
+            value={pendingToday}
+            label="Waiting to sync"
+            highlight={pendingToday > 0}
+          />
+        </View>
+
+        <View
           style={[
-            styles.syncButton,
-            (syncing || pendingToday === 0) && styles.disabled,
+            styles.banner,
+            { borderLeftColor: online ? theme.colors.syncedText : theme.colors.danger },
           ]}
-          accessibilityLabel="Sync now"
+          accessibilityRole="alert"
         >
-          {syncing ? (
-            <ActivityIndicator size="small" color={theme.colors.accentText} />
-          ) : (
-            <Text style={styles.syncButtonText}>↻ Sync now</Text>
-          )}
-        </Pressable>
-      </View>
-
-      {loading ? (
-        <View style={styles.empty}>
-          <ActivityIndicator color={theme.colors.primary} />
-          <Text style={styles.emptyText}>Loading visits from this phone…</Text>
-        </View>
-      ) : (
-        <FlatList
-          data={today}
-          keyExtractor={(v) => v.id}
-          renderItem={({ item }) => <VisitCard visit={item} />}
-          contentContainerStyle={styles.list}
-          refreshControl={
-            <RefreshControl
-              refreshing={syncing}
-              onRefresh={onSyncNow}
-              tintColor={theme.colors.primary}
-              colors={[theme.colors.primary]}
+          <View style={styles.bannerMain}>
+            <Text style={styles.bannerTitle}>
+              {online ? 'Connected' : 'No connection'}
+            </Text>
+            <Text style={styles.bannerText}>
+              {online
+                ? 'Visits sync automatically when a connection is available.'
+                : 'Visits are saved on this device and will sync when a connection returns.'}
+            </Text>
+          </View>
+          <View style={styles.simRow}>
+            <Text style={styles.simLabel}>Simulate no signal</Text>
+            <Switch
+              value={simulatedOffline}
+              onValueChange={onToggleSimulatedOffline}
+              trackColor={{
+                false: theme.colors.borderStrong,
+                true: theme.colors.danger,
+              }}
+              thumbColor="#FFFFFF"
+              accessibilityLabel="Simulate no signal"
             />
-          }
-          ListEmptyComponent={
-            <View style={styles.empty}>
-              <LinearGradient colors={HERO_GRADIENT} style={styles.emptyBadge}>
-                <Text style={styles.emptyBadgeText}>+</Text>
-              </LinearGradient>
-              <Text style={styles.emptyTitle}>No visits yet today</Text>
-              <Text style={styles.emptyText}>
-                Log a shop visit and it lands on this phone instantly —
-                no signal required.
-              </Text>
-              <Pressable
-                onPress={onLogPress}
-                style={styles.primaryButton}
-                accessibilityLabel="Log a visit"
-              >
-                <Text style={styles.primaryButtonText}>Log a visit</Text>
-              </Pressable>
-            </View>
-          }
-        />
-      )}
+          </View>
+        </View>
+
+        {loading ? (
+          <View style={styles.empty}>
+            <ActivityIndicator color={theme.colors.primary} />
+            <Text style={styles.emptyText}>Loading visits from this device…</Text>
+          </View>
+        ) : (
+          <FlatList
+            data={today}
+            keyExtractor={(v) => v.id}
+            renderItem={({ item }) => <VisitCard visit={item} />}
+            contentContainerStyle={styles.list}
+            refreshControl={
+              <RefreshControl
+                refreshing={syncing}
+                onRefresh={onSyncNow}
+                tintColor={theme.colors.primary}
+                colors={[theme.colors.primary]}
+              />
+            }
+            ListEmptyComponent={
+              <View style={styles.emptyPanel}>
+                <Text style={styles.emptyTitle}>No visits logged today</Text>
+                <Text style={styles.emptyText}>
+                  Log a shop visit and it will be saved on this device
+                  immediately, even without a connection.
+                </Text>
+                <Pressable
+                  onPress={onLogPress}
+                  style={styles.primaryButton}
+                  accessibilityLabel="Log a visit"
+                >
+                  <Text style={styles.primaryButtonText}>Log a visit</Text>
+                </Pressable>
+              </View>
+            }
+          />
+        )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.background, padding: theme.spacing.md },
-  hero: {
-    borderRadius: 28,
-    padding: theme.spacing.lg,
+  outer: { flex: 1, backgroundColor: theme.colors.background },
+  container: { flex: 1, padding: theme.spacing.md },
+  containerDesktop: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    padding: 28,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: theme.spacing.md,
     marginBottom: theme.spacing.md,
   },
-  eyebrow: {
-    color: 'rgba(255,255,255,0.75)',
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 3,
+  title: { fontSize: 26, fontWeight: '700', color: theme.colors.text },
+  subtitle: { fontSize: 14, color: theme.colors.textMuted, marginTop: 4 },
+  syncButton: {
+    minHeight: 42,
+    paddingHorizontal: theme.spacing.md,
+    justifyContent: 'center',
+    borderRadius: 6,
+    backgroundColor: theme.colors.primary,
   },
-  heroDate: {
-    color: '#FFFFFF',
-    fontSize: 32,
-    fontWeight: '900',
-    letterSpacing: 0.3,
-    marginTop: theme.spacing.xs,
-  },
-  heroSub: { color: 'rgba(255,255,255,0.85)', fontSize: 14, marginTop: theme.spacing.xs },
-  tiles: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md },
-  tile: {
+  syncButtonText: { color: theme.colors.primaryText, fontWeight: '600', fontSize: 14 },
+  disabled: { opacity: 0.45 },
+  statsRow: { flexDirection: 'row', gap: theme.spacing.md, marginBottom: theme.spacing.md },
+  statCard: {
     flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    borderRadius: 18,
-    paddingVertical: theme.spacing.sm,
-    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 14,
   },
-  tileValue: { color: '#FFFFFF', fontSize: 24, fontWeight: '900' },
-  tileLabel: {
-    color: 'rgba(255,255,255,0.8)',
+  statValue: { fontSize: 28, fontWeight: '800', color: theme.colors.text },
+  statValueAlert: { color: theme.colors.pendingText },
+  statLabel: {
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1.2,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
+    color: theme.colors.textMuted,
+    marginTop: 2,
   },
   banner: {
-    borderRadius: theme.radius,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: theme.spacing.md,
+    backgroundColor: theme.colors.surface,
     borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderLeftWidth: 4,
+    borderRadius: theme.radius,
     padding: theme.spacing.md,
     marginBottom: theme.spacing.md,
   },
-  bannerOnline: { backgroundColor: theme.colors.syncedBg, borderColor: `${theme.colors.accent}55` },
-  bannerOffline: { backgroundColor: theme.colors.offlineBg, borderColor: `${theme.colors.danger}55` },
-  bannerRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
-  statusDot: { width: 12, height: 12, borderRadius: 6 },
-  bannerText: { flex: 1, fontSize: 14, fontWeight: '700', color: theme.colors.text },
-  simRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: theme.spacing.sm,
-    paddingTop: theme.spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.12)',
-  },
-  simLabel: { fontSize: 14, fontWeight: '600', color: theme.colors.textSoft },
-  actionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: theme.spacing.md,
-  },
-  sectionTitle: { fontSize: 20, fontWeight: '900', color: theme.colors.text },
-  syncButton: {
-    minHeight: 44,
-    paddingHorizontal: theme.spacing.md,
-    justifyContent: 'center',
-    borderRadius: 999,
-    backgroundColor: theme.colors.accent,
-  },
-  syncButtonText: { color: theme.colors.accentText, fontWeight: '800', fontSize: 14 },
-  disabled: { opacity: 0.4 },
+  bannerMain: { flex: 1, minWidth: 220 },
+  bannerTitle: { fontSize: 14, fontWeight: '700', color: theme.colors.text },
+  bannerText: { fontSize: 13, lineHeight: 19, color: theme.colors.textSoft, marginTop: 2 },
+  simRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  simLabel: { fontSize: 13, fontWeight: '600', color: theme.colors.textSoft },
   list: { paddingBottom: theme.spacing.lg },
   empty: { alignItems: 'center', paddingTop: theme.spacing.lg, gap: theme.spacing.sm },
-  emptyBadge: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
+  emptyPanel: {
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius,
+    padding: 32,
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: theme.spacing.sm,
   },
-  emptyBadgeText: { color: '#FFFFFF', fontSize: 44, fontWeight: '300', lineHeight: 48 },
-  emptyTitle: { fontSize: 20, fontWeight: '900', color: theme.colors.text },
+  emptyTitle: { fontSize: 17, fontWeight: '700', color: theme.colors.text },
   emptyText: {
     fontSize: 14,
     lineHeight: 20,
     color: theme.colors.textMuted,
     textAlign: 'center',
-    paddingHorizontal: theme.spacing.md,
+    marginTop: theme.spacing.sm,
+    maxWidth: 420,
   },
   primaryButton: {
     marginTop: theme.spacing.md,
-    minHeight: 54,
+    minHeight: 44,
     paddingHorizontal: theme.spacing.lg,
     justifyContent: 'center',
-    borderRadius: 999,
-    backgroundColor: theme.colors.accent,
+    borderRadius: 6,
+    backgroundColor: theme.colors.primary,
   },
-  primaryButtonText: { color: theme.colors.accentText, fontWeight: '800', fontSize: 16 },
+  primaryButtonText: { color: theme.colors.primaryText, fontWeight: '600', fontSize: 15 },
 });

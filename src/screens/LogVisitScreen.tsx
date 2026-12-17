@@ -8,11 +8,11 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
-import { HERO_GRADIENT, OUTCOME_COLORS, theme } from '../theme';
+import { DESKTOP_MIN_WIDTH, theme } from '../theme';
 import { OUTCOMES, type Outcome } from '../types';
 import type { NewVisitInput } from '../useVisits';
 
@@ -20,9 +20,11 @@ interface Props {
   onSave: (input: NewVisitInput) => void;
 }
 
-const PLACEHOLDER = '#66719F';
+const PLACEHOLDER = '#94A3B8';
 
 export function LogVisitScreen({ onSave }: Props) {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= DESKTOP_MIN_WIDTH;
   const [shopName, setShopName] = useState('');
   const [outcome, setOutcome] = useState<Outcome>('interested');
   const [note, setNote] = useState('');
@@ -72,110 +74,104 @@ export function LogVisitScreen({ onSave }: Props) {
       style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.eyebrow}>NEW VISIT</Text>
-        <Text style={styles.title}>Log a visit</Text>
-        <Text style={styles.subtitle}>
-          Saved on this phone straight away — sync happens when there&apos;s signal.
-        </Text>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.container, isDesktop && styles.containerDesktop]}
+      >
+        <View style={styles.panel}>
+          <Text style={styles.title}>Log a visit</Text>
+          <Text style={styles.subtitle}>
+            Saved on this device straight away — sync happens when a
+            connection is available.
+          </Text>
 
-        <Text style={styles.label}>Shop name *</Text>
-        <TextInput
-          style={[styles.input, nameError ? styles.inputError : null]}
-          value={shopName}
-          onChangeText={(t) => {
-            setShopName(t);
-            if (t.trim()) setNameError(null);
-          }}
-          placeholder="e.g. Sunrise Grocers"
-          placeholderTextColor={PLACEHOLDER}
-          accessibilityLabel="Shop name"
-          returnKeyType="done"
-        />
-        {nameError ? <Text style={styles.error}>{nameError}</Text> : null}
+          <Text style={styles.label}>Shop name *</Text>
+          <TextInput
+            style={[styles.input, nameError ? styles.inputError : null]}
+            value={shopName}
+            onChangeText={(t) => {
+              setShopName(t);
+              if (t.trim()) setNameError(null);
+            }}
+            placeholder="e.g. Sunrise Grocers"
+            placeholderTextColor={PLACEHOLDER}
+            accessibilityLabel="Shop name"
+            returnKeyType="done"
+          />
+          {nameError ? <Text style={styles.error}>{nameError}</Text> : null}
 
-        <Text style={styles.label}>Outcome</Text>
-        <View style={styles.chips}>
-          {OUTCOMES.map((o) => {
-            const selected = outcome === o.value;
-            const color = OUTCOME_COLORS[o.value];
-            return (
-              <Pressable
-                key={o.value}
-                onPress={() => setOutcome(o.value)}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                accessibilityLabel={o.label}
-                style={[
-                  styles.chip,
-                  selected && { borderColor: color, borderWidth: 2, backgroundColor: `${color}26` },
-                ]}
-              >
-                <View
+          <Text style={styles.label}>Outcome</Text>
+          <View style={styles.chips}>
+            {OUTCOMES.map((o) => {
+              const selected = outcome === o.value;
+              return (
+                <Pressable
+                  key={o.value}
+                  onPress={() => setOutcome(o.value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={o.label}
                   style={[
-                    styles.chipDot,
-                    { backgroundColor: selected ? color : 'transparent', borderColor: color },
+                    styles.chip,
+                    { flexBasis: isDesktop ? '31%' : '47%' },
+                    selected && styles.chipSelected,
                   ]}
-                />
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                  {o.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <Text style={styles.label}>Note</Text>
-        <TextInput
-          style={[styles.input, styles.noteInput]}
-          value={note}
-          onChangeText={setNote}
-          placeholder="Anything worth remembering…"
-          placeholderTextColor={PLACEHOLDER}
-          accessibilityLabel="Note"
-          multiline
-          numberOfLines={4}
-          textAlignVertical="top"
-        />
-
-        <Text style={styles.label}>Shop front photo (optional)</Text>
-        {photoUri ? (
-          <View>
-            <Image source={{ uri: photoUri }} style={styles.preview} />
-            <Pressable
-              onPress={() => setPhotoUri(null)}
-              style={styles.removeButton}
-              accessibilityLabel="Remove photo"
-            >
-              <Text style={styles.removeButtonText}>Remove photo</Text>
-            </Pressable>
+                >
+                  <View style={[styles.radio, selected && styles.radioSelected]}>
+                    {selected ? <View style={styles.radioDot} /> : null}
+                  </View>
+                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                    {o.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
-        ) : (
-          <Pressable
-            onPress={pickPhoto}
-            style={styles.photoButton}
-            accessibilityLabel="Add a photo of the shop front"
-          >
-            <Text style={styles.photoGlyph}>＋</Text>
-            <Text style={styles.photoButtonText}>Add photo of shop front</Text>
-          </Pressable>
-        )}
-        {photoError ? <Text style={styles.error}>{photoError}</Text> : null}
 
-        <Pressable
-          onPress={handleSave}
-          style={styles.saveButton}
-          accessibilityLabel="Save visit"
-        >
-          <LinearGradient
-            colors={HERO_GRADIENT}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.saveGradient}
+          <Text style={styles.label}>Note</Text>
+          <TextInput
+            style={[styles.input, styles.noteInput]}
+            value={note}
+            onChangeText={setNote}
+            placeholder="Anything worth remembering…"
+            placeholderTextColor={PLACEHOLDER}
+            accessibilityLabel="Note"
+            multiline
+            numberOfLines={4}
+            textAlignVertical="top"
+          />
+
+          <Text style={styles.label}>Shop front photo (optional)</Text>
+          {photoUri ? (
+            <View>
+              <Image source={{ uri: photoUri }} style={styles.preview} />
+              <Pressable
+                onPress={() => setPhotoUri(null)}
+                style={styles.removeButton}
+                accessibilityLabel="Remove photo"
+              >
+                <Text style={styles.removeButtonText}>Remove photo</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              onPress={pickPhoto}
+              style={styles.photoButton}
+              accessibilityLabel="Add a photo of the shop front"
+            >
+              <Text style={styles.photoButtonText}>Add photo of shop front</Text>
+            </Pressable>
+          )}
+          {photoError ? <Text style={styles.error}>{photoError}</Text> : null}
+
+          <Pressable
+            onPress={handleSave}
+            style={styles.saveButton}
+            accessibilityLabel="Save visit"
           >
             <Text style={styles.saveButtonText}>Save visit</Text>
-          </LinearGradient>
-        </Pressable>
+          </Pressable>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -183,85 +179,94 @@ export function LogVisitScreen({ onSave }: Props) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: theme.colors.background },
-  container: {
-    padding: theme.spacing.md,
-    backgroundColor: theme.colors.background,
-    paddingBottom: theme.spacing.lg,
-  },
-  eyebrow: {
-    color: theme.colors.primary,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 3,
-  },
-  title: { fontSize: 32, fontWeight: '900', color: theme.colors.text, marginTop: theme.spacing.xs },
-  subtitle: { fontSize: 14, lineHeight: 20, color: theme.colors.textMuted, marginTop: theme.spacing.xs, marginBottom: theme.spacing.md },
-  label: {
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-    color: theme.colors.textSoft,
-    marginTop: theme.spacing.md,
-    marginBottom: theme.spacing.sm,
-  },
-  input: {
-    minHeight: 56,
+  scroll: { flex: 1, backgroundColor: theme.colors.background },
+  container: { padding: theme.spacing.md, paddingBottom: theme.spacing.lg },
+  containerDesktop: { padding: 28, alignItems: 'center' },
+  panel: {
+    width: '100%',
+    maxWidth: 780,
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    borderRadius: 16,
-    paddingHorizontal: theme.spacing.md,
-    fontSize: 16,
+    borderRadius: theme.radius,
+    padding: theme.spacing.lg,
+  },
+  title: { fontSize: 24, fontWeight: '700', color: theme.colors.text },
+  subtitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: theme.colors.textMuted,
+    marginTop: 4,
+    marginBottom: theme.spacing.sm,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: theme.colors.textSoft,
+    marginTop: theme.spacing.md,
+    marginBottom: 6,
+  },
+  input: {
+    minHeight: 44,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.borderStrong,
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    fontSize: 15,
     color: theme.colors.text,
   },
   inputError: { borderColor: theme.colors.danger },
-  noteInput: { minHeight: 110, paddingTop: theme.spacing.md },
-  error: { color: theme.colors.danger, fontSize: 13, fontWeight: '600', marginTop: theme.spacing.xs },
+  noteInput: { minHeight: 104, paddingTop: 10 },
+  error: { color: theme.colors.danger, fontSize: 13, marginTop: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   chip: {
-    flexBasis: '47%',
     flexGrow: 1,
-    minHeight: 52,
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.md,
-    borderRadius: 16,
+    paddingHorizontal: 12,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: theme.colors.border,
     backgroundColor: theme.colors.surface,
   },
-  chipDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2 },
-  chipText: { fontSize: 14, fontWeight: '600', color: theme.colors.textMuted },
-  chipTextSelected: { color: theme.colors.text, fontWeight: '800' },
+  chipSelected: { borderColor: theme.colors.primary, backgroundColor: '#EFF4FA' },
+  radio: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: theme.colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioSelected: { borderColor: theme.colors.primary },
+  radioDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.primary },
+  chipText: { fontSize: 14, fontWeight: '500', color: theme.colors.textSoft },
+  chipTextSelected: { fontWeight: '700', color: theme.colors.text },
   photoButton: {
-    minHeight: 76,
+    minHeight: 52,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 2,
-    borderWidth: 2,
+    borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: theme.colors.primary,
-    borderRadius: 18,
-    backgroundColor: 'rgba(99,102,241,0.12)',
+    borderColor: theme.colors.borderStrong,
+    borderRadius: 6,
+    backgroundColor: theme.colors.surfaceAlt,
   },
-  photoGlyph: { color: theme.colors.primary, fontSize: 26, fontWeight: '700', lineHeight: 30 },
-  photoButtonText: { color: theme.colors.primary, fontWeight: '800', fontSize: 15 },
-  preview: { width: '100%', height: 200, borderRadius: 18, resizeMode: 'cover' },
+  photoButtonText: { color: theme.colors.primary, fontWeight: '600', fontSize: 14 },
+  preview: { width: '100%', height: 220, borderRadius: 6, resizeMode: 'cover' },
   removeButton: { alignSelf: 'flex-start', marginTop: theme.spacing.sm, minHeight: 44, justifyContent: 'center' },
-  removeButtonText: { color: theme.colors.danger, fontWeight: '700', fontSize: 14 },
+  removeButtonText: { color: theme.colors.danger, fontWeight: '600', fontSize: 14 },
   saveButton: {
     marginTop: theme.spacing.lg,
-    borderRadius: 18,
-    overflow: 'hidden',
+    minHeight: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 6,
+    backgroundColor: theme.colors.primary,
   },
-  saveGradient: { minHeight: 60, alignItems: 'center', justifyContent: 'center' },
-  saveButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '900',
-    fontSize: 17,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
+  saveButtonText: { color: theme.colors.primaryText, fontWeight: '700', fontSize: 15 },
 });
