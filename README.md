@@ -14,6 +14,12 @@ the network comes and goes.
 
 ## Run it
 
+**Live demo:** https://kunaldongre24.github.io/field-visits/ — no install
+needed (redeploy with `./scripts/deploy-pages.sh`). Note visits are stored
+in each visitor's own browser, exactly as on a device.
+
+Or run it locally:
+
 ```bash
 npm install
 npm start
