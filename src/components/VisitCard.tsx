@@ -1,5 +1,5 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { theme } from '../theme';
+import { OUTCOME_COLORS, theme } from '../theme';
 import { outcomeLabel, type Visit } from '../types';
 
 function formatTime(iso: string): string {
@@ -35,8 +35,10 @@ export function SyncBadge({ visit }: { visit: Visit }) {
 }
 
 export function VisitCard({ visit }: { visit: Visit }) {
+  const accent = OUTCOME_COLORS[visit.outcome];
   return (
     <View style={styles.card} accessibilityLabel={`Visit to ${visit.shopName}`}>
+      <View style={[styles.accentBar, { backgroundColor: accent }]} />
       {visit.photoUri ? (
         <Image source={{ uri: visit.photoUri }} style={styles.photo} />
       ) : null}
@@ -47,7 +49,10 @@ export function VisitCard({ visit }: { visit: Visit }) {
           </Text>
           <Text style={styles.time}>{formatTime(visit.createdAt)}</Text>
         </View>
-        <Text style={styles.outcome}>{outcomeLabel(visit.outcome)}</Text>
+        <View style={[styles.outcomeChip, { backgroundColor: `${accent}26` }]}>
+          <View style={[styles.outcomeDot, { backgroundColor: accent }]} />
+          <Text style={styles.outcomeText}>{outcomeLabel(visit.outcome)}</Text>
+        </View>
         {visit.note ? <Text style={styles.note}>{visit.note}</Text> : null}
         <View style={styles.row}>
           <SyncBadge visit={visit} />
@@ -68,11 +73,12 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    marginBottom: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
     overflow: 'hidden',
   },
-  photo: { width: '100%', height: 120, resizeMode: 'cover' },
-  body: { padding: theme.spacing.md },
+  accentBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 6, zIndex: 1 },
+  photo: { width: '100%', height: 150, resizeMode: 'cover' },
+  body: { padding: theme.spacing.md, paddingLeft: theme.spacing.md + 6 },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -81,26 +87,33 @@ const styles = StyleSheet.create({
   },
   shopName: {
     flex: 1,
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 19,
+    fontWeight: '800',
+    letterSpacing: 0.2,
     color: theme.colors.text,
   },
-  time: { fontSize: 13, color: theme.colors.textMuted },
-  outcome: {
-    fontSize: 14,
-    color: theme.colors.primary,
-    fontWeight: '600',
-    marginTop: 2,
+  time: { fontSize: 13, fontWeight: '600', color: theme.colors.textMuted },
+  outcomeChip: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: 999,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 4,
+    marginTop: theme.spacing.sm,
   },
-  note: { fontSize: 14, color: theme.colors.text, marginTop: theme.spacing.sm },
+  outcomeDot: { width: 8, height: 8, borderRadius: 4 },
+  outcomeText: { fontSize: 13, fontWeight: '700', color: theme.colors.text },
+  note: { fontSize: 14, lineHeight: 20, color: theme.colors.textSoft, marginTop: theme.spacing.sm },
   badge: {
     alignSelf: 'flex-start',
     borderRadius: 999,
     paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 3,
+    paddingVertical: 5,
     marginTop: theme.spacing.sm,
   },
-  badgeText: { fontSize: 12, fontWeight: '700' },
+  badgeText: { fontSize: 12, fontWeight: '800', letterSpacing: 0.3 },
   synced: { backgroundColor: theme.colors.syncedBg },
   syncedText: { color: theme.colors.syncedText },
   pending: { backgroundColor: theme.colors.pendingBg },
